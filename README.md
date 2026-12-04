@@ -1,4 +1,4 @@
-# Wholesome News
+# Crime-free News
 
 RNZ and NZ Herald headlines with crime stories filtered out, laid out for phones. Paywalled (Herald Premium) stories are left out.
 

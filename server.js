@@ -1,4 +1,4 @@
-// Wholesome News: RNZ and free NZ Herald headlines with crime stories filtered out.
+// Crime-free News: RNZ and free NZ Herald headlines with crime stories filtered out.
 // Zero dependencies. Run with:  node server.js   then open http://localhost:3000
 const http = require('http');
 const fs = require('fs');
@@ -137,7 +137,7 @@ async function getStories() {
   if (cache.data && Date.now() - cache.time < CACHE_MS) return cache.data;
   const results = await Promise.allSettled(
     FEEDS.map((url) =>
-      fetch(url, { headers: { 'User-Agent': 'WholesomeNews/1.0' } }).then((r) => {
+      fetch(url, { headers: { 'User-Agent': 'CrimeFreeNews/1.0' } }).then((r) => {
         if (!r.ok) throw new Error(`${url}: ${r.status}`);
         return r.text();
       })
@@ -193,7 +193,7 @@ const server = http.createServer(async (req, res) => {
 
 module.exports = { FEEDS, parseFeed, isCrime, isPaywalled, getStories };
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Wholesome News running:`);
+  console.log(`Crime-free News running:`);
   console.log(`  On this computer:  http://localhost:${PORT}`);
   for (const nets of Object.values(os.networkInterfaces()))
     for (const n of nets || [])

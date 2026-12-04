@@ -1,6 +1,6 @@
 {
-  "name": "Wholesome News",
-  "short_name": "Wholesome",
+  "name": "Crime-free News",
+  "short_name": "Crime-free",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
