@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wholesome News">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Wholesome News</title>
+<style>
+  :root {
+    --bg: #ebebeb; --header: #fff; --card: #fff; --text: #111; --muted: #666;
+    --accent: #111; --chip: #e6e6e6; --line: #d4d4d4;  }
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  header {
+    background: var(--header);
+    padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
+  }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 720px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  h1 span { font-weight: 300; }
+  #status { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  @media (max-width: 480px) {
+    h1 { font-size: 21px; }
+    #status { font-size: 12px; }
+  }
+  h1 { white-space: nowrap; }
+  button {
+    border: 0; border-radius: 999px; padding: 9px 16px; font: inherit; font-size: 15px;
+    background: var(--accent); color: var(--bg); cursor: pointer; min-height: 40px;
+  }
+  .filters { display: flex; gap: 8px; overflow-x: auto; max-width: 720px; margin: 10px auto 0; padding-bottom: 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters button { flex: none; background: var(--chip); color: var(--text); padding: 6px 14px; min-height: 34px; font-size: 14px; }
+  .filters button.on { box-shadow: 0 0 0 2px var(--header), 0 0 0 3.5px #f07c1f; }
+  .filters { padding: 3px; }
+  #filters { flex-wrap: wrap; overflow: visible; gap: 6px; }
+  #filters button { padding: 3px 10px; min-height: 28px; font-size: 13px; }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 12px calc(env(safe-area-inset-bottom) + 24px); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { margin-bottom: 10px; }
+  a.story {
+    display: block; padding: 14px 16px; background: var(--card); border-radius: 14px;
+    color: inherit; text-decoration: none; border: 1px solid var(--line);
+  }
+  a.story:active { transform: scale(0.99); }
+  a.story:visited .title { color: var(--muted); }
+  .title { font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; color: var(--text); }
+  .desc { margin-top: 4px; font-size: 15px; color: var(--muted); }
+  .meta { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .src { font-weight: 600; color: var(--text); }
+  .chip { background: var(--chip); padding: 2px 8px; border-radius: 999px; text-transform: capitalize; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Wholesome <span>News</span></h1>
+    <div id="status">Loading…</div>
+  </div>
+  <div class="filters" id="sources"></div>
+  <div class="filters" id="filters"></div>
+</header>
+<main><ul id="list"></ul></main>
+<script>
+  const list = document.getElementById('list');
+  const status = document.getElementById('status');
+  const filters = document.getElementById('filters');
+  const sources = document.getElementById('sources');
+  let data = null, section = 'all';
+
+  const label = (s) => s.replace(/^(regions|politics|environment|emergencies)_/, '').replace(/[-_]/g, ' ');
+  // Merge RNZ and Stuff section names that mean the same thing.
+  const SAME = { nz: 'national', politics: 'political', 'the-country': 'country', kahu: 'te-manu-korihi',
+                 technology: 'science-and-technology', 'media-technology': 'science-and-technology',
+                 entertainment: 'culture', viva: 'lifestyle', regions: 'regional', emergencies: 'national',
+                 indonz: 'national', 'indonz-featured': 'national', 'chinese-english': 'national',
+                 weather: 'national', 'personal-finance': 'business', 'in-depth': 'in depth', news: 'other' };
+  const group = (s) => { const g = label(s).split(' ')[0] === 'election' ? 'political' : s.split('_')[0]; return SAME[g] || g; };
+  let source = 'all';
+
+  function ago(iso) {
+    const m = Math.round((Date.now() - new Date(iso)) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    if (m < 1440) return `${Math.round(m / 60)} h ago`;
+    return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function render() {
+    const stories = data.stories.filter((s) =>
+      (section === 'all' || group(s.section) === section) && (source === 'all' || s.source === source));
+    list.replaceChildren(...stories.map((s) => {
+      const a = el('a', 'story');
+      a.href = s.link; a.target = '_blank'; a.rel = 'noopener';
+      a.append(el('div', 'title', s.title));
+      if (s.description) a.append(el('div', 'desc', s.description));
+      const meta = el('div', 'meta');
+      meta.append(el('span', 'src', s.source), el('span', 'chip', label(SAME[s.section] || s.section)), el('span', '', ago(s.date)));
+      a.append(meta);
+      const li = el('li'); li.append(a); return li;
+    }));
+    if (!stories.length) list.append(el('li', 'empty', 'Nothing here right now.'));
+  }
+
+  function renderSources() {
+    sources.replaceChildren(...['all', 'RNZ', 'Herald'].map((g) => {
+      const b = el('button', g === source ? 'on' : '', g === 'all' ? 'All sources' : g);
+      b.onclick = () => { source = g; renderSources(); renderFilters(); render(); window.scrollTo(0, 0); };
+      return b;
+    }));
+  }
+
+  function renderFilters() {
+    const counts = {};
+    for (const s of data.stories) if (source === 'all' || s.source === source)
+      counts[group(s.section)] = (counts[group(s.section)] || 0) + 1;
+    const groups = ['all', ...Object.keys(counts).sort((a, b) => counts[b] - counts[a])];
+    if (!groups.includes(section)) section = 'all';
+    filters.replaceChildren(...groups.map((g) => {
+      const b = el('button', g === section ? 'on' : '', g === 'all' ? 'All' : label(g));
+      b.style.textTransform = 'capitalize';
+      b.onclick = () => { section = g; renderFilters(); render(); window.scrollTo(0, 0); };
+      return b;
+    }));
+  }
+
+  async function load() {
+    status.textContent = 'Loading…';
+    try {
+      const r = await fetch('stories.json', { cache: 'no-store' });
+      data = await r.json();
+      if (data.error) throw new Error(data.error);
+      status.innerHTML = '<span class="upd">Updated </span>';
+      status.append(ago(data.updated));
+      renderSources(); renderFilters(); render();
+    } catch (e) {
+      status.textContent = "Couldn't load headlines. Refresh the page to try again.";
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Wholesome News",
+  "short_name": "Wholesome",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ebebeb",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

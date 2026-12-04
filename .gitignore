@@ -1,0 +1,4 @@
+node_modules/
+# Built by build.js on GitHub Actions; not committed.
+public/stories.json
+.claude/
