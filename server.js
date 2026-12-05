@@ -183,8 +183,8 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
-  const files = { '/': 'index.html', '/manifest.json': 'manifest.json', '/icon.svg': 'icon.svg' };
-  const types = { html: 'text/html; charset=utf-8', json: 'application/manifest+json', svg: 'image/svg+xml' };
+  const files = { '/': 'index.html', '/manifest.json': 'manifest.json', '/icon.svg': 'icon.svg', '/apple-touch-icon.png': 'apple-touch-icon.png' };
+  const types = { html: 'text/html; charset=utf-8', json: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png' };
   const file = files[url.pathname];
   if (!file) { res.writeHead(404); res.end('Not found'); return; }
   res.writeHead(200, { 'Content-Type': types[file.split('.').pop()] });
